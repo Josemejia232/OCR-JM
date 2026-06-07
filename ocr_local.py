@@ -19,11 +19,19 @@ import fitz
 pytesseract.pytesseract.tesseract_cmd = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
 
 BASE_DIR = Path(__file__).parent
-STATE_FILE = BASE_DIR / "processed_files.json"
-CSV_FILE = BASE_DIR / "resultados.csv"
-DB_FILE = BASE_DIR / "resultados.db"
-LOG_FILE = BASE_DIR / "ocr_log.txt"
-GIT_CONFIG_FILE = BASE_DIR / "git_config.json"
+ENTRADA_DIR = BASE_DIR / "entrada"
+TEXTO_DIR = BASE_DIR / "texto"
+DATOS_DIR = BASE_DIR / "datos"
+CONFIG_DIR = BASE_DIR / "config"
+
+for d in [ENTRADA_DIR, TEXTO_DIR, DATOS_DIR, CONFIG_DIR]:
+    d.mkdir(exist_ok=True)
+
+STATE_FILE = DATOS_DIR / "processed_files.json"
+CSV_FILE = DATOS_DIR / "resultados.csv"
+DB_FILE = DATOS_DIR / "resultados.db"
+LOG_FILE = DATOS_DIR / "ocr_log.txt"
+GIT_CONFIG_FILE = CONFIG_DIR / "git_config.json"
 
 SUPPORTED_IMG = ("*.jpg", "*.jpeg", "*.png", "*.bmp", "*.tiff", "*.tif")
 SUPPORTED_PDF = ("*.pdf",)
@@ -232,7 +240,7 @@ def setup_git():
 
     if CSV_FILE.exists() or DB_FILE.exists():
         subprocess.run(
-            ["git", "add", str(CSV_FILE.name), str(DB_FILE.name)],
+            ["git", "add", str(CSV_FILE.relative_to(BASE_DIR)), str(DB_FILE.relative_to(BASE_DIR))],
             cwd=str(BASE_DIR),
             capture_output=True,
         )
@@ -263,7 +271,7 @@ def git_commit_push(fnames: list[str], rows_count: int):
     msg = f"OCR: {', '.join(fnames)} ({rows_count} filas)"
     try:
         subprocess.run(
-            ["git", "add", str(CSV_FILE.name), str(DB_FILE.name)],
+            ["git", "add", str(CSV_FILE.relative_to(BASE_DIR)), str(DB_FILE.relative_to(BASE_DIR))],
             cwd=str(BASE_DIR),
             capture_output=True,
             check=True,
@@ -520,7 +528,7 @@ def process_file(file_path: str) -> list[dict]:
     else:
         text = ocr_image(str(fpath))
 
-    txt_path = fpath.with_suffix(".txt")
+    txt_path = TEXTO_DIR / f"{fpath.stem}.txt"
     txt_path.write_text(text, encoding="utf-8")
 
     header, details = parse_factura(text)
@@ -561,7 +569,7 @@ def append_csv(rows: list[dict]):
 def get_pending_files(state: dict) -> list[str]:
     files_found = []
     for pattern in SUPPORTED_IMG + SUPPORTED_PDF:
-        files_found.extend(glob.glob(str(BASE_DIR / pattern)))
+        files_found.extend(glob.glob(str(ENTRADA_DIR / pattern)))
 
     pending = []
     for file_path in sorted(files_found):
@@ -583,7 +591,7 @@ def get_pending_files(state: dict) -> list[str]:
 def get_all_files() -> list[str]:
     files = []
     for pattern in SUPPORTED_IMG + SUPPORTED_PDF:
-        files.extend(glob.glob(str(BASE_DIR / pattern)))
+        files.extend(glob.glob(str(ENTRADA_DIR / pattern)))
     return sorted(files)
 
 

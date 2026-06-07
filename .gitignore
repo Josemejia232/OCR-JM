@@ -1,6 +1,7 @@
-﻿*.txt
-ocr_log.txt
-__pycache__/
+﻿__pycache__/
 *.pyc
 .DS_Store
-processed_files.json
+
+# No trackear logs ni estado interno
+datos/ocr_log.txt
+datos/processed_files.json
